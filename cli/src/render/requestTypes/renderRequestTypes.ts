@@ -36,11 +36,20 @@ export const renderRequestTypes = (
     }
 
     const aliases = [
-        { type: schema.getQueryType(), name: 'QueryGenqlSelection' },
-        { type: schema.getMutationType(), name: 'MutationGenqlSelection' },
+        {
+            type: schema.getQueryType(),
+            name: 'QueryGenqlSelection',
+            schema,
+        },
+        {
+            type: schema.getMutationType(),
+            name: 'MutationGenqlSelection',
+            schema,
+        },
         {
             type: schema.getSubscriptionType(),
             name: 'SubscriptionGenqlSelection',
+            schema,
         },
     ]
         .map(renderAlias)
@@ -53,13 +62,15 @@ export const renderRequestTypes = (
 function renderAlias({
     type,
     name,
+    schema,
 }: {
     type?: GraphQLObjectType | null
     name: string
+    schema: GraphQLSchema
 }) {
-    if (type && requestTypeName(type) !== name) {
+    if (type && requestTypeName(type, schema) !== name) {
         // TODO make the camel case or kebab case an option
-        return `export type ${name} = ${requestTypeName(type)}`
+        return `export type ${name} = ${requestTypeName(type, schema)}`
     }
     return ''
 }
