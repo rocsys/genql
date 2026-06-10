@@ -42,7 +42,7 @@ export const objectType = (
         if (argsPresent) {
             if (resolvable) {
                 types.push(
-                    `(${requestTypeName(resolvedType)} & { __args${
+                    `(${requestTypeName(resolvedType, ctx.schema)} & { __args${
                         argsOptional ? '?' : ''
                     }: ${argsString} })`,
                 )
@@ -61,7 +61,7 @@ export const objectType = (
             types.push('boolean | number')
         }
         if (!argsPresent && resolvable) {
-            types.push(requestTypeName(resolvedType))
+            types.push(requestTypeName(resolvedType, ctx.schema))
         }
 
         return `${fieldComment(field)}${field.name}?: ${types.join(' | ')}`
@@ -70,7 +70,7 @@ export const objectType = (
     if (isInterfaceType(type) && ctx.schema) {
         let interfaceProperties = ctx.schema
             .getPossibleTypes(type)
-            .map((t) => `on_${t.name}?: ${requestTypeName(t)}`)
+            .map((t) => `on_${t.name}?: ${requestTypeName(t, ctx.schema)}`)
         if (ctx.config?.sortProperties) {
             interfaceProperties = interfaceProperties.sort()
         }
@@ -92,6 +92,7 @@ export const objectType = (
     ctx.addCodeBlock(
         `${typeComment(type)}export interface ${requestTypeName(
             type,
+            ctx.schema,
         )}{\n${fieldStrings.join('\n')}\n}`,
     )
 }

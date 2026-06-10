@@ -9,12 +9,14 @@ export const unionType = (type: GraphQLUnionType, ctx: RenderContext) => {
     if (ctx.config?.sortProperties) {
         types = types.sort()
     }
-    const fieldStrings = types.map((t) => `on_${t.name}?:${requestTypeName(t)}`)
+    const fieldStrings = types.map(
+        (t) => `on_${t.name}?:${requestTypeName(t, ctx.schema)}`,
+    )
 
     const commonInterfaces = uniq(types.map((x) => x.getInterfaces()).flat())
     fieldStrings.push(
         ...commonInterfaces.map((type) => {
-            return `on_${type.name}?: ${requestTypeName(type)}`
+            return `on_${type.name}?: ${requestTypeName(type, ctx.schema)}`
         }),
     )
 
@@ -23,6 +25,7 @@ export const unionType = (type: GraphQLUnionType, ctx: RenderContext) => {
     ctx.addCodeBlock(
         `${typeComment(type)}export interface ${requestTypeName(
             type,
+            ctx.schema,
         )}{\n${fieldStrings.map((x) => '    ' + x).join(',\n')}\n}`,
     )
 }

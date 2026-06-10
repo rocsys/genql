@@ -29,7 +29,7 @@ export const renderClientEsm = (schema: GraphQLSchema, ctx: RenderContext) => {
     const fetchImport = ctx.config?.fetchImport || ''
     ctx.addCodeBlock(`
 ${fetchImport}
-${renderClientTypesImports({ mutationType, queryType, subscriptionType })}
+${renderClientTypesImports({ mutationType, queryType, schema, subscriptionType })}
   import { 
       linkTypeMap, 
       createClient as createClientOriginal, 
@@ -43,7 +43,7 @@ ${renderClientTypesImports({ mutationType, queryType, subscriptionType })}
   export * from './schema'
   const typeMap = linkTypeMap(types as any)
 
-  ${renderClientType({ mutationType, queryType, subscriptionType })}
+  ${renderClientType({ mutationType, queryType, schema, subscriptionType })}
 
   export const createClient = ${renderClientCode(ctx)}
 
@@ -56,9 +56,11 @@ ${renderClientTypesImports({ mutationType, queryType, subscriptionType })}
         ctx.addCodeBlock(`
         export type QueryResult<fields extends ${requestTypeName(
             queryType,
+            schema,
         )}> = FieldsSelection<${queryType.name}, fields>
         export const generateQueryOp: (fields: ${requestTypeName(
             queryType,
+            schema,
         )} & { __name?: string }) => GraphqlOperation = function(fields) {
         return generateGraphqlOperation('query', typeMap.Query!, fields as any)
       }
@@ -68,9 +70,11 @@ ${renderClientTypesImports({ mutationType, queryType, subscriptionType })}
         ctx.addCodeBlock(`
         export type MutationResult<fields extends ${requestTypeName(
             mutationType,
+            schema,
         )}> = FieldsSelection<${mutationType.name}, fields>
         export const generateMutationOp: (fields: ${requestTypeName(
             mutationType,
+            schema,
         )} & { __name?: string }) => GraphqlOperation = function(fields) {
         return generateGraphqlOperation('mutation', typeMap.Mutation!, fields as any)
       }
@@ -80,9 +84,11 @@ ${renderClientTypesImports({ mutationType, queryType, subscriptionType })}
         ctx.addCodeBlock(`
         export type SubscriptionResult<fields extends ${requestTypeName(
             subscriptionType,
+            schema,
         )}> = FieldsSelection<${subscriptionType.name}, fields>
         export const generateSubscriptionOp: (fields: ${requestTypeName(
             subscriptionType,
+            schema,
         )} & { __name?: string }) => GraphqlOperation = function(fields) {
         return generateGraphqlOperation('subscription', typeMap.Subscription!, fields as any)
       }
@@ -93,28 +99,26 @@ ${renderClientTypesImports({ mutationType, queryType, subscriptionType })}
 function renderClientTypesImports({
     queryType,
     mutationType,
+    schema,
     subscriptionType,
 }) {
     const imports: string[] = []
     if (queryType) {
         imports.push(
-            requestTypeName(queryType),
-
+            requestTypeName(queryType, schema),
             queryType.name,
         )
     }
 
     if (mutationType) {
         imports.push(
-            requestTypeName(mutationType),
-
+            requestTypeName(mutationType, schema),
             mutationType.name,
         )
     }
     if (subscriptionType) {
         imports.push(
-            requestTypeName(subscriptionType),
-
+            requestTypeName(subscriptionType, schema),
             subscriptionType.name,
         )
     }
@@ -124,12 +128,12 @@ function renderClientTypesImports({
     return ''
 }
 
-function renderClientType({ queryType, mutationType, subscriptionType }) {
+function renderClientType({ queryType, mutationType, schema, subscriptionType }) {
     let interfaceContent = ''
 
     if (queryType) {
         interfaceContent += `
-      query<R extends ${requestTypeName(queryType)}>(
+      query<R extends ${requestTypeName(queryType, schema)}>(
           request: R & { __name?: string },
       ): Promise<FieldsSelection<${queryType.name}, R>>
       `
@@ -137,7 +141,7 @@ function renderClientType({ queryType, mutationType, subscriptionType }) {
 
     if (mutationType) {
         interfaceContent += `
-      mutation<R extends ${requestTypeName(mutationType)}>(
+      mutation<R extends ${requestTypeName(mutationType, schema)}>(
           request: R & { __name?: string },
       ): Promise<FieldsSelection<${mutationType.name}, R>>
       `
@@ -146,7 +150,7 @@ function renderClientType({ queryType, mutationType, subscriptionType }) {
     // TODO add subscription client again
     // if (subscriptionType) {
     //     interfaceContent += `
-    //   subscription<R extends ${requestTypeName(subscriptionType)}>(
+    //   subscription<R extends ${requestTypeName(subscriptionType, schema)}>(
     //       request: R & { __name?: string },
     //   ): Observable<FieldsSelection<${subscriptionType.name}, R>>
     //   `
